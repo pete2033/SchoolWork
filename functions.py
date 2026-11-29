@@ -1,6 +1,5 @@
 from tkinter import *
 from tkinter import ttk
-from time import sleep
 #import statements for tkinter
 #and ttk for some extra stuff
 
@@ -11,20 +10,24 @@ class Room(object):
     #list format = ( roomNum,  Name,  NumberOfPeople,  RoomCost,   RoomBooked,  RoomType)
     #roomNum, RoomCost never need to be changed for that room
     #roomType also will not change for the room number
-    def __init__(self, roomNum, Name, NumberOfPeople, RoomCost, RoomBooked, RoomType):
-        self.roomNum = roomNum
-        self.Name = Name
-        self.NumberOfPeople = NumberOfPeople
-        self.RoomCost = RoomCost
-        self.RoomBooked= RoomBooked
-        self.RoomType = RoomType
+    def __init__(self):
+        pass
 
+    def BookRoom():
+        BookingName = BookingNameEntry.get()
+        numberOfPeople=BookingNumEntry.get()
+        #typeEntry=BookingTypeEntry.get()
+        type="standard"
+        room=SearchFor(type)
 
+        if SearchFor(type)=="none":
+            room=createRoom(type)
+        print(room)
+        room[1]=BookingName
+        room[2]=numberOfPeople
+        room[3]=True
+        print(room)
 
-    def BookRoom(self, Name, NumberOfPeople):
-        self.RoomBooked=True
-        self.Name=Name
-        self.NumberOfPeople=NumberOfPeople
 
     def CancelBooking(self, Name):
         self.RoomBooked=False
@@ -32,9 +35,7 @@ class Room(object):
         self.NumberOfPeople=0
 
     def SaveChanges(self):
-        roomList=[]
-
-
+        print("")
 
 
 window =Tk()
@@ -49,6 +50,15 @@ MainMenuFrame.grid(column=0, row=0, padx=5, pady=5)
 BookingFrame=Frame(window)
 BookingFrame.grid(column=0, row=0, padx=5, pady=5)
 labelBkngMnu=Label(BookingFrame, text="Room Booking").grid(row=0, column=0)
+BookingNameEntry=StringVar()
+BookingNumEntry=IntVar()
+BookingTypeEntry={1:"Standard",2:"Premium"}
+BKNGname=Entry(BookingFrame, width=20, textvariable=BookingNameEntry).grid(row=1, column=0)
+BKNGnum=Entry(BookingFrame, width=20, textvariable=BookingNumEntry).grid(row=1, column=1)
+BKNGtypeStandard=Radiobutton(BookingFrame, text="Standard", variable=BookingTypeEntry, value=1).grid(row=2, column=0)
+BKNGtypePremium=Radiobutton(BookingFrame, text="Premium",variable=BookingTypeEntry, value=2).grid(row=2, column=1)
+BKNGmakeButton=Button(BookingFrame, width=20, text="Submit Details", command=lambda:Room.BookRoom()).grid(row=3, column=0)
+
 BookingFrame.grid_forget()
 #menus other than main menu should also be hidden immediately
 #as to only display the main menu,
@@ -86,10 +96,8 @@ MainMenuButtonAVLRMS=Button(AvailRoomFrame, text="MainMenu", width=30, height=5,
 MainMenuButtonAVLRMS.grid(row=4, column=0)
 
 
-def createRoom():
+def createRoom(type):
     searchlist=Room.roomList
-    print(searchlist)
-    #print(searchlist[0][0])
     currentHighest=searchlist[0][0]
     counter=0
     while counter<len(searchlist):
@@ -107,16 +115,50 @@ def createRoom():
             currentHighest=previousHighest+1
 #if room number is even, room type is standard
 #if room number if odd, room type is premium
+#different room types will have different costs
     if currentHighest%2==0:
+        #even
         roomType="standard"
+        cost=30
     else:
+        #odd
         roomType="premium"
+        cost=50
 
-    toAppend=(currentHighest,"",0, 30, False, roomType)
-    Room.roomList.append(toAppend)
+    toAppend = (currentHighest, "", 0, cost, False, roomType)
+    #print("adding",toAppend)
+    #Room.roomList.append(toAppend)
     Room.roomList.sort()
-    print(Room.roomList)
+
+    if roomType==type:
+        return Room.roomList
+        #save changes
+    else:
+        createRoom(type)
+
+def SearchFor(type):
+    searchlist=Room.roomList
+    currentHighest=searchlist[0][0]
+    counter=0
+    #if even, standard
+    #if odd, premium
+    while counter<len(searchlist):
+        currentHighest = searchlist[counter][0]
+        if currentHighest%2==0:
+        #even
+            roomType="standard"
+        else:
+        #odd
+            roomType="premium"
+        if roomType==type:
+            if searchlist[counter][4]==False:
+                return searchlist[counter]
+        else:
+            counter+=1
+    return "none"
 
 
-createRoom()
+#createRoom("standard")
+#createRoom("premium")
+#print(SearchFor("standard"))
 window.mainloop()
