@@ -21,19 +21,34 @@ dpg.create_context()
 dpg.create_viewport()
 dpg.setup_dearpygui()
 
-with dpg.window(label="Example Window", tag="main"):
+roomNum=1
+Booked=True
+Booker="J. Smith"
+Roomtype="standard"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
+roomNum=2
+Booked=False
+Booker=""
+Roomtype="premium"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
 
-    with dpg.child_window(label="Example Window", tag="bookings"):
-        dpg.add_text("bookings")
-        dpg.add_button(label="book", callback=lambda:dpg.configure_item("bookings", show=False))
+class userInterface(object):
+    def __init__(self):
+        pass
 
-    with dpg.child_window(label="Available Rooms", tag="available"):
-        dpg.add_text("Available Rooms")
+    def showMainMenu(self):
+        dpg.configure_item("available", show=False)
+        dpg.configure_item("bookings", show=False)
+        dpg.configure_item("cancel", show=False)
+        dpg.configure_item("mainmenu", show=True)
 
-dpg.show_viewport()
-dpg.configure_item("main", height=350, width=500)
-dpg.start_dearpygui()
-dpg.destroy_context()
+    def showAvailableRooms(self):
+        dpg.configure_item("available", show=True)
+        dpg.configure_item("bookings", show=False)
+        dpg.configure_item("cancel", show=False)
+        dpg.configure_item("mainmenu", show=False)
+
+UIcls=userInterface()
 
 class Room(object):
     NoOfRooms=50
@@ -42,13 +57,8 @@ class Room(object):
     def __init__(self):
         pass
 
-    def BookRoom(self):
-        BookingName = BookingNameEntry.get()
-        numberOfPeople=BookingNumEntry.get()
-        typeEntry=typeRadioVar.get()
-        print(BookingName)
-        print(numberOfPeople)
-        print(typeEntry)
+    def BookRoom(self, room):
+        print("I am booking",room)
 
     def CancelBooking(self, Name):
         BookingName=""
@@ -60,67 +70,43 @@ class Room(object):
     def SaveChanges(self):
         connection.commit()
 
+    def showAvailable(self):
+        list=[]
+        cursor = connection.execute("SELECT * FROM roomDB")
+        for row in cursor:
+            currentRoom=int(row[0])
+            with dpg.child_window(tag=currentRoom, height=90,width=465):
+                dpg.add_button(label=("Room",row[0],"Type:",row[3]), callback=lambda:Room.BookRoom(RMcls, currentRoom),width=450, height=74)
 
 
-window=Tk()
-window.title("Hotel Management")
-window.geometry("500x500")
-#setting up the window
-#neccessary
 
-MainMenuFrame=Frame(window)
-MainMenuFrame.grid(column=0, row=0, padx=5, pady=5)
-#for grid.forget() to work properly these have to be .grid on a seperate line
-BookingFrame=Frame(window)
-BookingFrame.grid(column=0, row=0, padx=5, pady=5)
-labelBkngMnu=Label(BookingFrame, text="Room Booking").grid(row=0, column=0)
-BookingNameEntry=StringVar()
-BookingNumEntry=IntVar()
-BKNGname=Entry(BookingFrame, width=20, textvariable=BookingNameEntry).grid(row=1, column=0)
-BKNGnum=Entry(BookingFrame, width=20, textvariable=BookingNumEntry).grid(row=1, column=1)
+RMcls=Room()
 
-typeRadioVar=StringVar()
-BKNGtypeStandard=Radiobutton(BookingFrame, text="Standard", variable=typeRadioVar, value="standard").grid(row=2, column=0)
-BKNGtypePremium=Radiobutton(BookingFrame, text="Premium",variable=typeRadioVar, value="premium").grid(row=2, column=1)
+with dpg.window(label="Hotel Management System", tag="mainwindow"):
 
-BKNGmakeButton=Button(BookingFrame, width=20, text="Submit Details", command=lambda:Room.BookRoom(Room)).grid(row=3, column=0)
+    with dpg.child_window(label="Main Menu", tag="mainmenu"):
+        dpg.add_text("Main Menu")
+        dpg.add_button(label="View Available Rooms", tag="viewavailable", callback=lambda:userInterface.showAvailableRooms(UIcls))
 
-BookingFrame.grid_forget()
-#menus other than main menu should also be hidden immediately
-#as to only display the main menu,
-#can be placed in the same space
+    with dpg.child_window(label="Book Room", tag="bookings",show=False):
+        dpg.add_text("bookings")
+        dpg.add_button(label="back", callback=lambda:dpg.configure_item("bookings", show=False))
 
-AvailRoomFrame=Frame(window)
-AvailRoomFrame.grid(column=0, row=0, padx=5, pady=5)
-labelAvailRooms=Label(AvailRoomFrame, text="Rooms currently available are").grid(row=0, column=0)
-AvailRoomFrame.grid_forget()
+    with dpg.child_window(label="Available Rooms", tag="available", show=False):
+        dpg.add_text("Available Rooms")
+        dpg.add_text(Room.showAvailable(RMcls))
+        dpg.add_button(label="Main Menu", callback=lambda:userInterface.showMainMenu(UIcls))
 
-def BookingMenu():
-    print("Booking Button pressed")
-    BookingFrame.grid()
-    MainMenuFrame.grid_forget()
+    with dpg.child_window(label="Cancel Booking", tag="cancel", show=False):
+        dpg.add_text("Cancel Bookings")
+        dpg.add_button(label="Main Menu", callback=lambda:userInterface.showMainMenu(UIcls))
 
-def AvailRoomMenu():
-    print("Avail Room Button pressed")
-    AvailRoomFrame.grid()
-    MainMenuFrame.grid_forget()
 
-def ShowMainMenu():
-    AvailRoomFrame.grid_forget()
-    BookingFrame.grid_forget()
-    MainMenuFrame.grid()
-    print("Main Menu Button pressed")
 
-BookingButton=Button(MainMenuFrame, text="Book", width=30, height=10,command=lambda:BookingMenu()).grid(row=0, column=0)
-spacer1=(ttk.Separator(MainMenuFrame, orient="horizontal").grid(row=0, column=1))
-AvailRoomButton=(Button(MainMenuFrame, text="See Available Rooms", width=30, height=10,command=lambda:AvailRoomMenu()).grid(row=0, column=2))
-
-MainMenuButtonBKNGMNU=Button(BookingFrame, text="MainMenu", width=30, height=5, command=lambda:ShowMainMenu())
-MainMenuButtonBKNGMNU.grid(row=4, column=0)
-
-MainMenuButtonAVLRMS=Button(AvailRoomFrame, text="MainMenu", width=30, height=5, command=lambda:ShowMainMenu())
-MainMenuButtonAVLRMS.grid(row=4, column=0)
-
+dpg.show_viewport()
+dpg.configure_item("mainwindow", height=350, width=500)
+dpg.start_dearpygui()
+dpg.destroy_context()
 
 #def createRoom(type):
 
@@ -147,24 +133,8 @@ def SearchFor(type):
     return "none"
 
 
-#createRoom("standard")
-#createRoom("premium")
-#print(SearchFor("standard"))
-#window.mainloop()
 
 
-
-
-# roomNum=1
-# Booked=True
-# Booker="J. Smith"
-# Roomtype="standard"
-# cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
-# roomNum=2
-# Booked=False
-# Booker=""
-# Roomtype="premium"
-# cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
 # cursor = connection.execute("SELECT * FROM roomDB")
 # #for row in cursor:
 #     #print(row)
