@@ -1,7 +1,20 @@
 from tkinter import *
 from tkinter import ttk
-#import statements for tkinter
-#and ttk for some extra stuff
+
+import sqlite3 as sql
+
+connection=sql.connect("database.db")
+cursor=connection.cursor()
+
+table=('''CREATE TABLE IF NOT EXISTS RoomDB(
+roomNum INT NOT NULL,
+Booked BOOLEAN NOT NULL,
+BookerName TEXT NOT NULL,
+RoomType TEXT NOT NULL
+)
+''')
+
+cursor.execute(table)
 
 
 class Room(object):
@@ -23,9 +36,9 @@ class Room(object):
         if SearchFor(type)=="none":
             room=createRoom(type)
         print(room)
-        room[1]=BookingName
-        room[2]=numberOfPeople
-        room[3]=True
+        #room[1]=BookingName
+        #room[2]=numberOfPeople
+        print(room[3])
         print(room)
 
 
@@ -161,4 +174,23 @@ def SearchFor(type):
 #createRoom("standard")
 #createRoom("premium")
 #print(SearchFor("standard"))
-window.mainloop()
+#window.mainloop()
+
+roomNum=1
+Booked=True
+Booker="J. Smith"
+Roomtype="standard"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
+roomNum=2
+Booked=False
+Booker=""
+Roomtype="premium"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
+cursor = connection.execute("SELECT * FROM roomDB")
+#for row in cursor:
+    #print(row)
+
+cursor = connection.execute("SELECT * FROM roomDB")
+for row in cursor:
+    if row[3]=="standard":
+        print(row)
