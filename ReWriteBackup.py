@@ -1,3 +1,4 @@
+from http.cookiejar import cut_port_re
 from tkinter import *
 from tkinter import ttk
 import sqlite3 as sql
@@ -32,6 +33,11 @@ Booker=""
 Roomtype="premium"
 cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
 
+#this cannot be OOP as they don't work together.
+def getRoomData(sender, app_data, user_data):
+    #print(user_data)
+    Room.bookRoom(RMcls, user_data)
+
 class userInterface(object):
     def __init__(self):
         pass
@@ -48,6 +54,9 @@ class userInterface(object):
         dpg.configure_item("cancel", show=False)
         dpg.configure_item("mainmenu", show=False)
 
+    def showBook(self):
+        dpg.configure("bookingDetails",show=True)
+
 UIcls=userInterface()
 
 class Room(object):
@@ -57,8 +66,10 @@ class Room(object):
     def __init__(self):
         pass
 
-    def BookRoom(self, room):
-        print("I am booking",room)
+    def bookRoom(self, room):
+        userInterface.showBook()
+        print(room)
+
 
     def CancelBooking(self, Name):
         BookingName=""
@@ -75,8 +86,9 @@ class Room(object):
         cursor = connection.execute("SELECT * FROM roomDB")
         for row in cursor:
             currentRoom=int(row[0])
-            with dpg.child_window(tag=currentRoom, height=90,width=465):
-                dpg.add_button(label=("Room",row[0],"Type:",row[3]), callback=lambda:Room.BookRoom(RMcls, currentRoom),width=450, height=74)
+            print(currentRoom)
+            with dpg.child_window(height=90,width=465):
+                dpg.add_button(label=("Room",row[0],"Type:",row[3]), callback=getRoomData,user_data=row[0],width=450, height=74)
 
 
 
@@ -100,6 +112,9 @@ with dpg.window(label="Hotel Management System", tag="mainwindow"):
     with dpg.child_window(label="Cancel Booking", tag="cancel", show=False):
         dpg.add_text("Cancel Bookings")
         dpg.add_button(label="Main Menu", callback=lambda:userInterface.showMainMenu(UIcls))
+
+    with dpg.child_window(label="Confirm Details", tag="bookingdetails", show=False):
+        dpg.add_text("Confirm Details")
 
 
 
