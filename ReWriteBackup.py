@@ -3,6 +3,7 @@ from tkinter import *
 from tkinter import ttk
 import sqlite3 as sql
 import dearpygui.dearpygui as dpg
+import re
 
 connection=sql.connect("database.db")
 cursor=connection.cursor()
@@ -17,6 +18,12 @@ RoomType TEXT NOT NULL
 #room type can be used to find cost, so row for price not needed
 
 cursor.execute(table)
+
+def RemoveSymbolsFromTheList(toFix):
+    toFix = str(toFix)
+    cleaned = re.sub(r'[^a-zA-Z0-9\s:]', '', toFix)
+    return cleaned
+
 
 dpg.create_context()
 dpg.create_viewport()
@@ -88,7 +95,7 @@ class Room(object):
             currentRoom=int(row[0])
             print(currentRoom)
             with dpg.child_window(height=90,width=465):
-                dpg.add_button(label=("Room",row[0],"Type:",row[3]), callback=getRoomData,user_data=row[0],width=450, height=74)
+                dpg.add_button(label=(RemoveSymbolsFromTheList(("Room",row[0],"Type:",row[3]))), callback=getRoomData,user_data=row[0],width=450, height=74)
 
 
 
