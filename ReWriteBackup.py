@@ -159,41 +159,39 @@ def SearchFor(type):
     return "none"
 
 
-
-
-# cursor = connection.execute("SELECT * FROM roomDB")
-# #for row in cursor:
-#     #print(row)
-#
-# cursor = connection.execute("SELECT * FROM roomDB")
-# for row in cursor:
-#     if row[3]=="standard":
-#         print(row)
-
-
-response=requests.get("https://api.frankfurter.dev/v2/rates")
-responseAsJSON=response.json()
+def getConversion(wanted):
+    response=requests.get("https://api.frankfurter.dev/v2/rates?base=gbp")
+    responseAsJSON=response.json()
 #print(responseAsJSON)
 #print(responseAsJSON[0]["date"])
 #print(responseAsJSON[0]["quote"])
-
-
-
-def getConversion(wanted):
-    responseCode=response.status_code
+    responseCode = response.status_code
     try:
-        if responseCode!=200:
+        if responseCode != 200:
             raise Exception("something went wrong with response")
         count=0
         for i in responseAsJSON:
             if responseAsJSON[count]["quote"]==wanted:
-                print(i["rate"])
+                return(i["rate"])
             count=count+1
     except:
         print("something went wrong with response")
 
 
-getConversion("USD")#us dollar
-getConversion("EUR")#pound
-getConversion("JPY")#japanese yen
+def newAmount(cost,currency):
+    rate=getConversion(currency)
+    amount=rate*cost
+    return amount
 
+def roomDetails(roomNumber):
+    roomNumber=int(roomNumber)
+    cursor=connection.execute("SELECT RoomType FROM roomDB WHERE roomNum=(?)",[roomNumber])
+    for row in cursor:
+        roomType=row[0]
+
+    roomTypes={"standard":30,"double":40,"king":50}
+    roomCost=roomTypes[roomType]
+
+
+roomDetails(1)
+roomDetails(2)
