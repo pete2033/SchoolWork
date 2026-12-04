@@ -1,0 +1,28 @@
+2026-12-04 11:09:19,303-DEBUG-13-no harm info
+2026-12-04 11:09:19,304-INFO-14-Hello, world
+2026-12-04 11:09:19,304-INFO-18-Add function is working
+2026-12-04 11:09:19,306-WARNING-23-X should always be greater than Y
+2026-12-04 11:09:19,307-DEBUG-28-Multiplication of a and b
+2026-12-04 11:09:19,307-ERROR-33-cannot divide x over y
+2026-12-04 11:09:19,307-ERROR-39-Y must not be zero
+2026-12-04 11:09:31,131-DEBUG-13-no harm info
+2026-12-04 11:09:31,132-INFO-14-Hello, world
+2026-12-04 11:09:31,132-INFO-18-Add function is working
+2026-12-04 11:09:31,132-WARNING-23-X should always be greater than Y
+2026-12-04 11:09:31,132-DEBUG-28-Multiplication of a and b
+2026-12-04 11:09:31,133-ERROR-33-cannot divide x over y
+2026-12-04 11:09:31,133-ERROR-39-Y must not be zero
+2026-12-04 11:09:47,143-DEBUG-13-no harm info
+2026-12-04 11:09:47,143-INFO-14-Hello, world
+2026-12-04 11:09:47,144-INFO-18-Add function is working
+2026-12-04 11:09:47,144-WARNING-23-X should always be greater than Y
+2026-12-04 11:09:47,147-DEBUG-28-Multiplication of a and b
+2026-12-04 11:09:47,147-ERROR-33-cannot divide x over y
+2026-12-04 11:09:47,148-ERROR-39-Y must not be zero
+2026-12-04 11:12:33,484-DEBUG-11-no harm info
+2026-12-04 11:12:33,491-INFO-12-Hello, world
+2026-12-04 11:12:33,491-INFO-16-Add function is working
+2026-12-04 11:12:33,491-WARNING-21-X should always be greater than Y
+2026-12-04 11:12:33,492-DEBUG-26-Multiplication of a and b
+2026-12-04 11:12:33,492-ERROR-31-cannot divide x over y
+2026-12-04 11:12:33,492-ERROR-37-Y must not be zero
