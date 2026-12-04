@@ -1,15 +1,11 @@
 import logging
-#import coloredlogs
+import coloredlogs
 
 
 
 
 log=logging.getLogger()
-log.setLevel(logging.DEBUG)
-#logging.basicConfig(level="DEBUG")
-#log=logging.getLogger("AccuWeather")
-logging.basicConfig( filename="entry.log", level=logging.DEBUG, format="%(asctime)s-%(levelname)s-%(message)s")
-#logging.basicConfig(level="DEBUG")
+logging.basicConfig( filename="entry.log", level=logging.DEBUG, format="%(asctime)s-%(levelname)s-%(lineno)d-%(message)s")
 log.debug("no harm info")
 log.info("Hello, world")
 
@@ -49,5 +45,8 @@ div(3,1)
 divTwo(3,0)
 
 
-#log=logging.getLogger(__name__)
-#coloredlogs.install(level="DEBUG", logger=log)
+log=logging.getLogger(__name__)
+coloredlogs.install(level="DEBUG", logger=log)
+log.debug("debug message")
+log.warn("warning message")
+
