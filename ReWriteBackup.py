@@ -1,9 +1,9 @@
-from http.cookiejar import cut_port_re
 from tkinter import *
 from tkinter import ttk
 import sqlite3 as sql
 import dearpygui.dearpygui as dpg
 import re
+import requests
 
 connection=sql.connect("database.db")
 cursor=connection.cursor()
@@ -62,7 +62,7 @@ class userInterface(object):
         dpg.configure_item("mainmenu", show=False)
 
     def showBook(self):
-        dpg.configure("bookingDetails",show=True)
+        dpg.configure_item("detailswindow",show=True)
 
 UIcls=userInterface()
 
@@ -74,7 +74,7 @@ class Room(object):
         pass
 
     def bookRoom(self, room):
-        userInterface.showBook()
+        userInterface.showBook(UIcls)
         print(room)
 
 
@@ -95,7 +95,7 @@ class Room(object):
             currentRoom=int(row[0])
             print(currentRoom)
             with dpg.child_window(height=90,width=465):
-                dpg.add_button(label=(RemoveSymbolsFromTheList(("Room",row[0],"Type:",row[3]))), callback=getRoomData,user_data=row[0],width=450, height=74)
+                dpg.add_button(label=(RemoveSymbolsFromTheList(("Room",row[0],"Type:",row[3]))), callback=lambda:getRoomData,user_data=row[0],width=450, height=74)
 
 
 
@@ -122,6 +122,10 @@ with dpg.window(label="Hotel Management System", tag="mainwindow"):
 
     with dpg.child_window(label="Confirm Details", tag="bookingdetails", show=False):
         dpg.add_text("Confirm Details")
+
+
+with dpg.window(label="Booking Details", tag="detailswindow", show=False):
+    dpg.add_text("Booking Details")
 
 
 
@@ -165,3 +169,31 @@ def SearchFor(type):
 # for row in cursor:
 #     if row[3]=="standard":
 #         print(row)
+
+
+response=requests.get("https://api.frankfurter.dev/v2/rates")
+responseAsJSON=response.json()
+#print(responseAsJSON)
+#print(responseAsJSON[0]["date"])
+#print(responseAsJSON[0]["quote"])
+
+
+
+def getConversion(wanted):
+    responseCode=response.status_code
+    try:
+        if responseCode!=200:
+            raise Exception("something went wrong with response")
+        count=0
+        for i in responseAsJSON:
+            if responseAsJSON[count]["quote"]==wanted:
+                print(i["rate"])
+            count=count+1
+    except:
+        print("something went wrong with response")
+
+
+getConversion("USD")#us dollar
+getConversion("EUR")#pound
+getConversion("JPY")#japanese yen
+
