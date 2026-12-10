@@ -4,20 +4,26 @@ import sqlite3 as sql
 import dearpygui.dearpygui as dpg
 import re
 import requests
+import unittest
+import logging
 
-connection=sql.connect("database.db")
+connection=sql.connect("HotelDataBase.db",check_same_thread=False)
 cursor=connection.cursor()
-
-table=('''CREATE TABLE IF NOT EXISTS RoomDB(
+table=('''CREATE TABLE IF NOT EXISTS roomDB(
 roomNum INT NOT NULL,
 Booked BOOLEAN NOT NULL,
 BookerName TEXT NOT NULL,
+BookerContact INT NOT NULL,
 RoomType TEXT NOT NULL
 )
 ''')
+#room types are single, double or suite
 #room type can be used to find cost, so row for price not needed
-
 cursor.execute(table)
+
+log=logging.getLogger(__name__)
+logging.basicConfig(filename="LogEntry.log",level=logging.DEBUG, format="%(asctime)s-%(levelname)s-%(lineno)d-%(message)s")
+log.info("program started")
 
 def RemoveSymbolsFromTheList(toFix):
     toFix = str(toFix)
@@ -32,18 +38,29 @@ dpg.setup_dearpygui()
 roomNum=1
 Booked=True
 Booker="J. Smith"
-Roomtype="standard"
-cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
+BookerContact="01234567890"
+Roomtype="single"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype])
 roomNum=2
 Booked=False
 Booker=""
-Roomtype="premium"
-cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?))",[roomNum,Booked,Booker,Roomtype])
+BookerContact=""
+Roomtype="double"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype])
+roomNum=3
+Booked=True
+Booker="S. Wells"
+BookerContact="00987654321"
+Roomtype="suite"
+cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype])
+
 
 #this cannot be OOP as they don't work together.
 def getRoomData(sender, app_data, user_data):
-    #print(user_data)
+    print(user_data)
+    log.debug("in the 'getRoomData' function")
     Room.bookRoom(RMcls, user_data)
+
 
 class userInterface(object):
     def __init__(self):
@@ -61,8 +78,11 @@ class userInterface(object):
         dpg.configure_item("cancel", show=False)
         dpg.configure_item("mainmenu", show=False)
 
-    def showBook(self):
+    def showBook(self, room):
+        log.debug("showBook")
         dpg.configure_item("detailswindow",show=True)
+        dpg.configure_item("detailsroomtext",default_value=room)
+
 
 UIcls=userInterface()
 
@@ -74,8 +94,14 @@ class Room(object):
         pass
 
     def bookRoom(self, room):
-        userInterface.showBook(UIcls)
-        print(room)
+        log.debug("bookRoom")
+        userInterface.showBook(UIcls, room)
+        return room
+        dpg.configure_item("detailswindow",show=False)
+
+    def MakeBooking(self):
+        roomNum,roomName,roomContact=EditRoom(self)
+
 
 
     def CancelBooking(self, Name):
@@ -95,8 +121,27 @@ class Room(object):
             currentRoom=int(row[0])
             print(currentRoom)
             with dpg.child_window(height=90,width=465):
-                dpg.add_button(label=(RemoveSymbolsFromTheList(("Room",row[0],"Type:",row[3]))), callback=lambda:getRoomData,user_data=row[0],width=450, height=74)
+                #app_data=0
+                #user_data=row[0]
+                dpg.add_button(label=(RemoveSymbolsFromTheList(("Room",row[0],"Type:",row[4]))), callback=getRoomData,user_data=row[0],width=450, height=74)
 
+    def EditRoom(self):
+        print("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        log.debug("EditRoom")
+        roomNum=dpg.get_value("detailsroomtext")
+        bookingName=dpg.get_value("bookingpageName")
+        bookingNumber=dpg.get_value("bookingpageNumber")
+        log.debug(("room number:",roomNum))
+        log.debug(("bookingName:",bookingName))
+        log.debug(("bookingNumber:",str(bookingNumber)))
+        cursor=connection.execute("UPDATE roomDB SET Booked=True WHERE roomNum=?",(roomNum))
+        cursor = connection.execute("UPDATE roomDB SET BookerName=(?) WHERE roomNum=?",[bookingName,roomNum])
+        cursor = connection.execute("UPDATE roomDB SET BookerContact=(?) WHERE roomNum=?", [bookingNumber, roomNum])
+        cursor=connection.execute("SELECT * FROM roomDB WHERE roomNum=?",(roomNum))
+        for row in cursor:
+            log.debug(("room has been changed to",row))
+        Room.SaveChanges(self)
+        return roomNum,bookingName,bookingNumber
 
 
 RMcls=Room()
@@ -126,11 +171,15 @@ with dpg.window(label="Hotel Management System", tag="mainwindow"):
 
 with dpg.window(label="Booking Details", tag="detailswindow", show=False):
     dpg.add_text("Booking Details")
+    dpg.add_text(tag="detailsroomtext",default_value="")
+    dpg.add_input_text(tag="bookingpageName",hint="Enter Booking Name", width=400)
+    dpg.add_input_text(tag="bookingpageNumber",hint="Enter Contact Number", width=400)
+    dpg.add_button(label="Make Booking", callback=lambda:Room.EditRoom(RMcls), width=200)
 
 
 
 dpg.show_viewport()
-dpg.configure_item("mainwindow", height=350, width=500)
+dpg.configure_item("mainwindow", height=400, width=700)
 dpg.start_dearpygui()
 dpg.destroy_context()
 
@@ -189,9 +238,17 @@ def roomDetails(roomNumber):
     for row in cursor:
         roomType=row[0]
 
-    roomTypes={"standard":30,"double":40,"king":50}
+    roomTypes={"single":30,"double":40,"suite":50}
     roomCost=roomTypes[roomType]
+    return roomCost, roomType
 
 
-roomDetails(1)
-roomDetails(2)
+# roomCost,roomType=roomDetails(1)
+# print("room cost is",roomCost)
+# print("room type is",roomType)
+# roomCost,roomType=roomDetails(2)
+# print("room cost is",roomCost)
+# print("room type is",roomType)
+# roomCost,roomType=roomDetails(3)
+# print("room cost is",roomCost)
+# print("room type is",roomType)
