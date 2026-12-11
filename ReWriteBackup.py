@@ -1,3 +1,4 @@
+from ast import increment_lineno
 from tkinter import *
 from tkinter import ttk
 import sqlite3 as sql
@@ -6,6 +7,11 @@ import re
 import requests
 import unittest
 import logging
+import datetime as dt
+from datetime import date
+from datetime import datetime
+from datetime import timedelta
+
 
 connection=sql.connect("HotelDataBase.db",check_same_thread=False)
 cursor=connection.cursor()
@@ -14,9 +20,12 @@ roomNum INT NOT NULL,
 Booked BOOLEAN NOT NULL,
 BookerName TEXT NOT NULL,
 BookerContact INT NOT NULL,
-RoomType TEXT NOT NULL
+RoomType TEXT NOT NULL,
+checkInDate DATETIME NOT NULL,
+checkOutDate DATETIME NOT NULL
 )
 ''')
+#cursor.execute("DROP TABLE IF EXISTS roomDB")
 cursor.execute(table)
 #room types are single, double or suite
 #room type can be used to find cost, so row for price not needed
@@ -35,24 +44,35 @@ dpg.create_context()
 dpg.create_viewport()
 dpg.setup_dearpygui()
 
-# roomNum=1
-# Booked=True
-# Booker="J. Smith"
-# BookerContact="01234567890"
-# Roomtype="single"
-# cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype])
-# roomNum=2
-# Booked=False
-# Booker=""
-# BookerContact=""
-# Roomtype="double"
-# cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype])
-# roomNum=3
-# Booked=True
-# Booker="S. Wells"
-# BookerContact="00987654321"
-# Roomtype="suite"
-# cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype])
+def populate():
+    log.debug("populate")
+    roomNum=1
+    Booked=True
+    Booker="J. Smith"
+    BookerContact="01234567890"
+    Roomtype="single"
+    checkin=dt.date.today()
+    duration=3
+    checkout=checkin+timedelta(duration)
+    cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype,checkin,checkout])
+    roomNum=2
+    Booked=False
+    Booker=""
+    BookerContact=""
+    Roomtype="double"
+    checkin=dt.date.today()
+    checkout=checkin+timedelta(duration)
+    cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype,checkin,checkout])
+    roomNum=3
+    Booked=True
+    Booker="S. Wells"
+    BookerContact="00987654321"
+    Roomtype="suite"
+    checkin=dt.date(year=2026, month=11, day=14)
+    duration=2
+    checkout=checkin+timedelta(duration)
+    cursor=connection.execute("INSERT INTO roomDB VALUES ((?),(?),(?),(?),(?),(?),(?))",[roomNum,Booked,Booker,BookerContact,Roomtype,checkin,checkout])
+    Room.SaveChanges(RMcls)
 
 #this cannot be OOP as they don't work together.
 def getRoomData(sender, app_data, user_data):
@@ -72,6 +92,7 @@ class userInterface(object):
         dpg.configure_item("bookings", show=False)
         dpg.configure_item("cancel", show=False)
         dpg.configure_item("mainmenu", show=True)
+        dpg.configure_item("detailswindow", show=False)
 
     def showAvailableRooms(self):
         dpg.configure_item("available", show=True)
@@ -93,6 +114,8 @@ class userInterface(object):
         #dpg.delete_item("availableErrorHolder")
 
     def showCancelMenu(self):
+        dpg.set_value("cancelName", value="")
+        dpg.set_value("cancelNumber", value="")
         dpg.configure_item("available", show=False)
         dpg.configure_item("bookings", show=False)
         dpg.configure_item("cancel", show=True)
@@ -103,6 +126,16 @@ class userInterface(object):
         dpg.configure_item("detailswindow",show=True)
         dpg.configure_item("detailsroomtext",default_value=room)
 
+    def getSelectedDate(self):
+        picked_date = dpg.get_value("availableDatePicker")
+        log.debug(("picked date:", picked_date))
+        pickedYear = picked_date['year']
+        pickedYear=pickedYear+1900
+        pickedMonth = picked_date['month']
+        pickedMonth=pickedMonth+1
+        pickedDay = picked_date['month_day']
+        date=dt.date(year=pickedYear, month=pickedMonth, day=pickedDay)
+        return date
 
 UIcls=userInterface()
 
@@ -126,12 +159,21 @@ class Room(object):
         log.debug(("name for cancelling:",name))
         log.debug(("contact for cancelling:",contact))
         try:
+            cursor=connection.execute("SELECT COUNT(*) FROM roomDB WHERE BookerName=(?) AND BookerContact=(?)",(name,contact))
+            exists=cursor.fetchone()[0]
+            if exists==0:
+                with dpg.window(tag="cancelPopup", show=True, no_title_bar=True, modal=True, no_move=True):
+                    dpg.add_text("Could not find the booking, try again")
+                    dpg.add_button(label="OK", callback=lambda:dpg.delete_item("cancelPopup"), width=50, height=50)
+                log.info("Booking could not be found")
             cursor=connection.execute("SELECT * FROM roomDB WHERE BookerName=(?) AND BookerContact=(?)",(name,contact))
             for row in cursor:
                 log.debug(("selected row:",row))
-                print("test=",row)
             Room.CancelBooking(RMcls, row[0])
         except:
+            cursor = connection.execute("SELECT * FROM roomDB WHERE BookerName=(?) AND BookerContact=(?)",(name, contact))
+            for row in cursor:
+                log.debug(("rows after error:", row))
             log.warning("CancelRoom failed")
 
     def MakeBooking(self):
@@ -149,8 +191,8 @@ class Room(object):
         connection.commit()
         log.info(" DB changes saved")
 
+
     def showAvailable(self):
-        list=[]
         cursor=connection.execute("SELECT COUNT(*) FROM roomDB")
         availCount=cursor.fetchone()[0]
         cursor = connection.execute("SELECT * FROM roomDB")
@@ -175,17 +217,21 @@ class Room(object):
 
 
     def EditRoom(self):
-        print("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         log.debug("EditRoom")
         roomNum=dpg.get_value("detailsroomtext")
         bookingName=dpg.get_value("bookingpageName")
         bookingNumber=dpg.get_value("bookingpageNumber")
+        checkin=userInterface.getSelectedDate(UIcls)
+        duration=dpg.get_value("bookingpageDuration")
+        checkout=checkin+timedelta(days=duration)
         log.debug(("room number:",roomNum))
         log.debug(("bookingName:",bookingName))
         log.debug(("bookingNumber:",str(bookingNumber)))
         cursor=connection.execute("UPDATE roomDB SET Booked=True WHERE roomNum=?",(roomNum))
         cursor = connection.execute("UPDATE roomDB SET BookerName=(?) WHERE roomNum=?",[bookingName,roomNum])
         cursor = connection.execute("UPDATE roomDB SET BookerContact=(?) WHERE roomNum=?", [bookingNumber, roomNum])
+        cursor=connection.execute("UPDATE roomDB SET checkInDate=(?) WHERE roomNum=?",[checkin, roomNum])
+        cursor=connection.execute("UPDATE roomDB SET checkOutDate=(?) WHERE roomNum=?",[checkout, roomNum])
         cursor=connection.execute("SELECT * FROM roomDB WHERE roomNum=?",(roomNum))
         for row in cursor:
             log.debug(("room has been changed to",row))
@@ -201,8 +247,8 @@ with dpg.window(label="Hotel Management System", tag="mainwindow"):
 
     with dpg.child_window(label="Main Menu", tag="mainmenu"):
         dpg.add_text("Main Menu")
-        dpg.add_button(label="View Available Rooms", tag="viewavailable", callback=lambda:userInterface.showAvailableRooms(UIcls))
-        dpg.add_button(label="Cancel Booking", tag="cancelbutton",callback=lambda:userInterface.showCancelMenu(UIcls))
+        dpg.add_button(label="View Available Rooms", tag="viewavailable", callback=lambda:userInterface.showAvailableRooms(UIcls), width=667, height=160)
+        dpg.add_button(label="Cancel Booking", tag="cancelbutton",callback=lambda:userInterface.showCancelMenu(UIcls), width=667, height=160)
 
     with dpg.child_window(label="Book Room", tag="bookings",show=False):
         dpg.add_text("bookings")
@@ -210,26 +256,29 @@ with dpg.window(label="Hotel Management System", tag="mainwindow"):
 
     with dpg.child_window(label="Available Rooms", tag="available", show=False):
         dpg.add_text("Available Rooms")
-        #dpg.add_text(tag="availText",default_value=(Room.showAvailable(RMcls)))
         dpg.add_button(tag="availPageMainMenuButton",label="Main Menu", callback=lambda:userInterface.showMainMenu(UIcls))
 
     with dpg.child_window(label="Booking Details", tag="detailswindow", show=False):
         dpg.add_text("Booking Details")
         dpg.add_text(tag="detailsroomtext", default_value="")
         dpg.add_input_text(tag="bookingpageName", hint="Enter Booking Name", width=400)
-        dpg.add_input_text(tag="bookingpageNumber", hint="Enter Contact Number", width=400)
+        dpg.add_input_text(tag="bookingpageNumber", hint="Enter Contact Number", width=400, decimal=True)
+        dpg.add_text("Please select a date")
+        dpg.add_date_picker(tag="availableDatePicker", default_value={'month_day':11, 'month':11, 'year':126}, callback=lambda:userInterface.getSelectedDate(UIcls))
+        dpg.add_input_int(tag="bookingpageDuration",min_value=1, max_value=364, max_clamped=True, width=400)
         dpg.add_button(label="Make Booking", callback=lambda: Room.EditRoom(RMcls), width=200)
 
     with dpg.child_window(label="Cancel Booking", tag="cancel", show=False):
         dpg.add_text("Cancel Bookings")
         dpg.add_input_text(tag="cancelName", hint="Search for Booking Name", width=400)
-        dpg.add_input_text(tag="cancelNumber", hint="Search for Contact Number", width=400)
+        dpg.add_input_text(tag="cancelNumber", hint="Search for Contact Number", width=400, decimal=True)
         dpg.add_button(label="Cancel Booking",callback=lambda: Room.CancelRoom(RMcls), width=200)
         dpg.add_button(label="Main Menu", callback=lambda:userInterface.showMainMenu(UIcls))
 
 # Room.SaveChanges(RMcls)
-#
 
+
+#populate()
 
 dpg.show_viewport()
 dpg.configure_item("mainwindow", height=400, width=700)
@@ -299,12 +348,26 @@ Room.SaveChanges(RMcls)
 cursor=connection.execute("SELECT * FROM roomDB")
 for row in cursor:
     print(row)
-# roomCost,roomType=roomDetails(1)
-# print("room cost is",roomCost)
-# print("room type is",roomType)
-# roomCost,roomType=roomDetails(2)
-# print("room cost is",roomCost)
-# print("room type is",roomType)
-# roomCost,roomType=roomDetails(3)
-# print("room cost is",roomCost)
-# print("room type is",roomType)
+
+
+# print(RemoveSymbolsFromTheList(dt.date.today()))
+# inputdate="20261211"
+# inputdate=list(inputdate)
+# dateyear=inputdate[0:4]
+# datemonth=inputdate[4:6]
+# dateday=inputdate[6:8]
+# print(RemoveSymbolsFromTheList(dateyear))
+# print(RemoveSymbolsFromTheList(datemonth))
+# print(RemoveSymbolsFromTheList(dateday))
+#
+#
+# end=dt.date(2026,12,15)
+# start=date.today()
+# time_to=abs(end-start)
+# print(time_to.days)
+# dateinaweek = date.today() + timedelta(days=7)
+# #print(dateinaweek)
+# dpg_date=dpg.get_value("##date_picker")
+# #print(dpg_date)
+# date=datetime(year=dpg_date['year'] + 1900, month=dpg_date['month'] +1, day=dpg_date['month_day'])
+# #print(date)
